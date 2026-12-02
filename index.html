@@ -45,6 +45,9 @@ td{padding:11px 10px;border-bottom:1px solid var(--line);font-variant-numeric:ta
 .row{display:flex;gap:8px}.row input:first-child{flex:2}.row input:nth-child(2){flex:1.5}
 .empty{color:var(--muted);padding:20px 4px}
 .hide{display:none}
+.tabs{overflow-x:auto}.tab{white-space:nowrap}
+.cell{width:100%;min-width:64px;padding:8px 4px;font-size:.8rem;font-weight:500;background:none;border:1px dashed var(--line);color:var(--muted)}
+.cell.ok{background:var(--ok-bg);color:var(--ok);border:1px solid transparent}.cell.late{background:var(--late-bg);color:var(--late);border:1px solid transparent}.cell.off{background:var(--out-bg);color:var(--ink);border:1px solid transparent;font-weight:700}.cell.libur{background:var(--accent);color:var(--accent-ink);border:1px solid transparent;font-weight:700}
 </style>
 </head>
 <body>
@@ -71,10 +74,12 @@ td{padding:11px 10px;border-bottom:1px solid var(--line);font-variant-numeric:ta
   <section class="panel">
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-t="today" aria-selected="true">Hari ini</button>
+      <button class="tab" role="tab" data-t="week" aria-selected="false">Jadwal minggu</button>
       <button class="tab" role="tab" data-t="recap" aria-selected="false">Rekap bulanan</button>
       <button class="tab" role="tab" data-t="staff" aria-selected="false">Karyawan</button>
     </div>
     <div id="v-today"></div>
+    <div id="v-week" class="hide"></div>
     <div id="v-recap" class="hide"></div>
     <div id="v-staff" class="hide"></div>
   </section>
@@ -83,10 +88,12 @@ td{padding:11px 10px;border-bottom:1px solid var(--line);font-variant-numeric:ta
 <script>
 (function(){
 var KEY="absensi-sakai-v1";
-var S={emps:[{id:"e3",name:"I Kadek Mertayasa",role:"Head Kitchen"},{id:"e4",name:"Gedhard Kaelves Handika Ndode",role:"Cook Helper, Bar, Service"},{id:"e5",name:"Yasriva Fitriyana",role:"Casier, GRO, Service"},{id:"e6",name:"Elisabeth Dashima Maing",role:"Bar, Service, & Casier"},{id:"e7",name:"Putra",role:"Cook Helper"}],rec:{},start:"11:00",end:"22:00"};
+var S={emps:[{id:"e3",name:"I Kadek Mertayasa",role:"Head Kitchen"},{id:"e4",name:"Gedhard Kaelves Handika Ndode",role:"Cook Helper, Bar, Service"},{id:"e5",name:"Yasriva Fitriyana",role:"Casier, GRO, Service"},{id:"e6",name:"Elisabeth Dashima Maing",role:"Bar, Service, & Casier"},{id:"e7",name:"Putra",role:"Cook Helper"}],rec:{},off:{},start:"11:00",end:"22:00"};
 try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.emps)S=p}}catch(e){}
 if(!S.end)S.end="22:00";if(!S.start||S.start==="08:00")S.start="11:00";
 S.emps=S.emps.filter(function(e){return e.id!=="e1"&&e.id!=="e2"});
+if(!S.off)S.off={};
+Object.keys(S.off).forEach(function(k){Object.keys(S.off[k]).forEach(function(i){S.off[k][i]="libur"})});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var $=function(i){return document.getElementById(i)};
 var pad=function(n){return String(n).padStart(2,"0")};
@@ -119,6 +126,7 @@ $("start").value=S.start;$("end").value=S.end;
 $("bIn").onclick=function(){
   var id=$("emp").value;if(!id){msg("Tambahkan karyawan dulu di tab Karyawan.","err");return}
   var d=new Date(),k=ymd(d);S.rec[k]=S.rec[k]||{};
+  var o=S.off[k]&&S.off[k][id];if(o){msg(name(id)+" hari ini libur.","err");return}
   if(S.rec[k][id]){msg(name(id)+" sudah absen masuk pukul "+S.rec[k][id].in+".","err");return}
   S.rec[k][id]={in:hm(d),out:""};save();
   msg(name(id)+" masuk pukul "+hm(d)+(isLate(hm(d))?" (terlambat).":"."),"ok");render();
@@ -133,14 +141,14 @@ $("bOut").onclick=function(){
 
 function viewToday(){
   var k=ymd(new Date()),day=S.rec[k]||{};
-  var h=0,l=0,rows=S.emps.map(function(e){
+  var h=0,l=0,off=0,rows=S.emps.map(function(e){
     var r=day[e.id],st,tg;
-    if(!r){tg='<span class="tag out">Belum hadir</span>'}
+    if(!r){var o=(S.off[k]||{})[e.id];if(o)off++;tg=o?'<span class="tag out">Libur</span>':'<span class="tag out">Belum hadir</span>'}
     else{h++;if(isLate(r.in)){l++;tg='<span class="tag late">Terlambat</span>'}else tg='<span class="tag ok">Tepat waktu</span>'}
     return "<tr><td>"+esc(e.name)+"</td><td>"+(r?r.in:"–")+"</td><td>"+(r&&r.out?r.out+(r.out<S.end?" (awal)":""):"–")+"</td><td>"+tg+"</td></tr>";
   }).join("");
   if(!S.emps.length)return '<div class="empty">Belum ada karyawan. Tambahkan di tab Karyawan.</div>';
-  return '<div class="sum"><div><b>'+h+'</b><span>Hadir</span></div><div><b>'+l+'</b><span>Terlambat</span></div><div><b>'+(S.emps.length-h)+'</b><span>Belum hadir</span></div></div>'+
+  return '<div class="sum"><div><b>'+h+'</b><span>Hadir</span></div><div><b>'+l+'</b><span>Terlambat</span></div><div><b>'+(S.emps.length-h-off)+'</b><span>Belum hadir</span></div><div><b>'+off+'</b><span>Libur</span></div></div>'+
   '<div class="scroll"><table><thead><tr><th>Nama</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function viewRecap(){
@@ -150,10 +158,11 @@ function viewRecap(){
       if(k.slice(0,7)!==month)return;var r=S.rec[k][e.id];if(!r)return;
       hd++;if(isLate(r.in))lt++;if(r.out)mins+=diffH(r.in,r.out);
     });
-    return "<tr><td>"+esc(e.name)+"</td><td>"+hd+"</td><td>"+lt+"</td><td>"+Math.floor(mins/60)+" j "+pad(mins%60)+" m</td></tr>";
+    var fl=0;Object.keys(S.off).forEach(function(k){if(k.slice(0,7)!==month)return;if((S.off[k]||{})[e.id])fl++});
+    return "<tr><td>"+esc(e.name)+"</td><td>"+hd+"</td><td>"+lt+"</td><td>"+Math.floor(mins/60)+" j "+pad(mins%60)+" m</td><td>"+fl+"</td></tr>";
   }).join("");
   return '<label for="mo" style="margin-top:0">Bulan</label><input type="month" id="mo" value="'+month+'" style="max-width:200px;margin-bottom:14px">'+
-  (S.emps.length?'<div class="scroll"><table><thead><tr><th>Nama</th><th>Hari hadir</th><th>Terlambat</th><th>Total jam kerja</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">Belum ada karyawan.</div>');
+  (S.emps.length?'<div class="scroll"><table><thead><tr><th>Nama</th><th>Hari hadir</th><th>Terlambat</th><th>Total jam kerja</th><th>Libur</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">Belum ada karyawan.</div>');
 }
 function viewStaff(){
   var rows=S.emps.map(function(e){
@@ -162,12 +171,42 @@ function viewStaff(){
   return '<div class="row"><input id="nn" placeholder="Nama lengkap" aria-label="Nama lengkap"><input id="nr" placeholder="Jabatan" aria-label="Jabatan"><button id="add" style="padding:10px 16px">Tambah</button></div><div style="height:14px"></div>'+
   (S.emps.length?'<div class="scroll"><table><thead><tr><th>Nama</th><th>Jabatan</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">Belum ada karyawan.</div>');
 }
+var weekStart=mondayOf(new Date());
+var HARI=["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
+function mondayOf(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+function viewWeek(){
+  var days=[],i,todayK=ymd(new Date());
+  for(i=0;i<7;i++){var d=new Date(weekStart);d.setDate(d.getDate()+i);days.push(d)}
+  var last=days[6];
+  var rng=days[0].getDate()+" "+days[0].toLocaleDateString("id-ID",{month:"short"})+" – "+last.getDate()+" "+last.toLocaleDateString("id-ID",{month:"short",year:"numeric"});
+  var head=days.map(function(d,i){return "<th"+(ymd(d)===todayK?' style="color:var(--accent)"':"")+">"+HARI[i]+"<br>"+d.getDate()+" "+d.toLocaleDateString("id-ID",{month:"short"})+"</th>"}).join("");
+  var rows=S.emps.map(function(e){
+    return "<tr><td>"+esc(e.name)+"</td>"+days.map(function(d){
+      var k=ymd(d),o=(S.off[k]||{})[e.id],r=(S.rec[k]||{})[e.id],t="–",c="";
+      if(o){t="Libur";c="libur"}
+      else if(r){t=r.in+(r.out?"–"+r.out:"");c=isLate(r.in)?"late":"ok"}
+      return '<td><button class="cell '+c+'" data-k="'+k+'" data-e="'+e.id+'">'+t+"</button></td>";
+    }).join("")+"</tr>";
+  }).join("");
+  return '<div class="row" style="margin-bottom:12px;align-items:center;flex-wrap:wrap"><button class="sec" id="wp" style="padding:8px 12px">‹ Sebelumnya</button><button class="sec" id="wt" style="padding:8px 12px">Minggu ini</button><button class="sec" id="wn" style="padding:8px 12px">Berikutnya ›</button><b style="margin-left:auto">'+rng+'</b></div>'+
+  (S.emps.length?'<div class="scroll"><table style="min-width:700px"><thead><tr><th>Nama</th>'+head+'</tr></thead><tbody>'+rows+'</tbody></table></div><p style="color:var(--muted);font-size:.85rem">Ketuk kotak untuk menandai Libur. Ketuk lagi untuk membatalkan. Hijau = tepat waktu, oranye = terlambat.</p>':'<div class="empty">Belum ada karyawan.</div>');
+}
 function render(){
   empOpts();
-  ["today","recap","staff"].forEach(function(t){$("v-"+t).classList.toggle("hide",t!==tab)});
+  ["today","week","recap","staff"].forEach(function(t){$("v-"+t).classList.toggle("hide",t!==tab)});
   var v=$("v-"+tab);
-  v.innerHTML=tab==="today"?viewToday():tab==="recap"?viewRecap():viewStaff();
+  v.innerHTML=tab==="today"?viewToday():tab==="week"?viewWeek():tab==="recap"?viewRecap():viewStaff();
   if(tab==="recap")$("mo").onchange=function(){month=this.value||month;render()};
+  if(tab==="week"){
+    v.querySelectorAll(".cell").forEach(function(b){b.onclick=function(){
+      var k=b.dataset.k,id=b.dataset.e;S.off[k]=S.off[k]||{};var c=S.off[k][id];
+      if(!c)S.off[k][id]="libur";else delete S.off[k][id];
+      save();render();
+    }});
+    $("wp").onclick=function(){weekStart.setDate(weekStart.getDate()-7);render()};
+    $("wn").onclick=function(){weekStart.setDate(weekStart.getDate()+7);render()};
+    $("wt").onclick=function(){weekStart=mondayOf(new Date());render()};
+  }
   if(tab==="staff"){
     $("add").onclick=function(){
       var n=$("nn").value.trim();if(!n){$("nn").focus();return}
