@@ -63,6 +63,7 @@ td{padding:11px 10px;border-bottom:1px solid var(--line);font-variant-numeric:ta
     <div class="btns">
       <button id="bIn">Absen masuk</button>
       <button id="bOut" class="sec">Absen pulang</button>
+      <button id="bOff" class="sec" style="grid-column:1/-1">Libur hari ini</button>
     </div>
     <div class="msg" id="msg" role="status"></div>
     <label for="start">Jam masuk kantor (batas terlambat)</label>
@@ -139,6 +140,15 @@ $("bOut").onclick=function(){
   r.out=hm(d);save();msg(name(id)+" pulang pukul "+r.out+".","ok");render();
 };
 
+function offLabel(){var id=$("emp").value,k=ymd(new Date());$("bOff").textContent=(id&&S.off[k]&&S.off[k][id])?"Batalkan libur":"Libur hari ini"}
+$("bOff").onclick=function(){
+  var id=$("emp").value;if(!id){msg("Tambahkan karyawan dulu di tab Karyawan.","err");return}
+  var k=ymd(new Date());
+  if(S.off[k]&&S.off[k][id]){delete S.off[k][id];save();msg(name(id)+" batal libur.","ok");render();return}
+  if(S.rec[k]&&S.rec[k][id]){msg(name(id)+" sudah absen masuk hari ini, tidak bisa ditandai libur.","err");return}
+  S.off[k]=S.off[k]||{};S.off[k][id]="libur";save();msg(name(id)+" ditandai libur hari ini.","ok");render();
+};
+$("emp").addEventListener("change",offLabel);
 function viewToday(){
   var k=ymd(new Date()),day=S.rec[k]||{};
   var h=0,l=0,off=0,rows=S.emps.map(function(e){
@@ -192,7 +202,7 @@ function viewWeek(){
   (S.emps.length?'<div class="scroll"><table style="min-width:700px"><thead><tr><th>Nama</th>'+head+'</tr></thead><tbody>'+rows+'</tbody></table></div><p style="color:var(--muted);font-size:.85rem">Ketuk kotak untuk menandai Libur. Ketuk lagi untuk membatalkan. Hijau = tepat waktu, oranye = terlambat.</p>':'<div class="empty">Belum ada karyawan.</div>');
 }
 function render(){
-  empOpts();
+  empOpts();offLabel();
   ["today","week","recap","staff"].forEach(function(t){$("v-"+t).classList.toggle("hide",t!==tab)});
   var v=$("v-"+tab);
   v.innerHTML=tab==="today"?viewToday():tab==="week"?viewWeek():tab==="recap"?viewRecap():viewStaff();
