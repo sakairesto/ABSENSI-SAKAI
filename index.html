@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sakai – Absensi Karyawan</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f6;--surface:#fff;--ink:#12233b;--muted:#5c6b80;--line:#d9e0e8;--accent:#1f5eff;--accent-ink:#fff;--ok:#0f7b4f;--ok-bg:#dff5ea;--late:#a15c00;--late-bg:#ffefd1;--out:#5c6b80;--out-bg:#e6ebf1;--danger:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1724;--surface:#16243a;--ink:#e8eef7;--muted:#94a3b8;--line:#25364f;--accent:#6c97ff;--accent-ink:#0b1426;--ok:#5fd6a0;--ok-bg:#12382b;--late:#ffc266;--late-bg:#3b2d10;--out:#94a3b8;--out-bg:#223249;--danger:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1724;--surface:#16243a;--ink:#e8eef7;--muted:#94a3b8;--line:#25364f;--accent:#6c97ff;--accent-ink:#0b1426;--ok:#5fd6a0;--ok-bg:#12382b;--late:#ffc266;--late-bg:#3b2d10;--out:#94a3b8;--out-bg:#223249;--danger:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 16px;font-weight:800;letter-spacing:-.01em}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.clock{font-size:3.4rem;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.date{color:var(--muted);margin:6px 0 18px}
+label{display:block;font-size:.85rem;font-weight:500;color:var(--muted);margin:12px 0 4px}
+select,input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+select:focus-visible,input:focus-visible,button:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:13px 10px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+button.sec{background:var(--out-bg);color:var(--ink)}
+button.link{background:none;color:var(--danger);padding:4px 8px;font-weight:500}
+button:disabled{opacity:.45;cursor:not-allowed}
+.msg{min-height:1.5em;margin-top:12px;font-size:.9rem;font-weight:500}
+.msg.err{color:var(--danger)}.msg.ok{color:var(--ok)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 16px}
+.tab{background:none;color:var(--muted);border-radius:8px 8px 0 0;padding:10px 14px;font-weight:500;border-bottom:2px solid transparent}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:460px}
+th{text-align:left;font-weight:500;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:700}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.late{background:var(--late-bg);color:var(--late)}.tag.out{background:var(--out-bg);color:var(--out)}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.sum div{flex:1 1 90px;background:var(--bg);border-radius:10px;padding:10px 12px}
+.sum b{display:block;font-size:1.4rem}.sum span{font-size:.8rem;color:var(--muted)}
+.row{display:flex;gap:8px}.row input:first-child{flex:2}.row input:nth-child(2){flex:1.5}
+.empty{color:var(--muted);padding:20px 4px}
+.btns3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}.sb small{display:block;font-weight:500;font-size:.72rem;opacity:.85;margin-top:2px}
+.hide{display:none}
+.tabs{overflow-x:auto}.tab{white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(10,20,35,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}.modal.hide{display:none}
+.dlg{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;width:100%;max-width:380px;max-height:100%;overflow:auto}.dlg h2{font-size:1.1rem;margin:0 0 2px}.dlg .sub{color:var(--muted);font-size:.88rem;margin:0 0 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chk{display:flex;gap:8px;align-items:center;margin:14px 0 0;color:var(--ink);font-size:.95rem}.chk input{width:auto}.hint{font-size:.8rem;color:var(--muted);margin-top:4px}
+.cell{width:100%;min-width:64px;padding:8px 4px;font-size:.8rem;font-weight:500;background:none;border:1px dashed var(--line);color:var(--muted)}
+.cell.ok{background:var(--ok-bg);color:var(--ok);border:1px solid transparent}.cell.late{background:var(--late-bg);color:var(--late);border:1px solid transparent}.cell.off{background:var(--out-bg);color:var(--ink);border:1px solid transparent;font-weight:700}.cell.libur{background:var(--accent);color:var(--accent-ink);border:1px solid transparent;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<noscript><div class="panel" style="margin-bottom:16px;color:var(--danger)">Halaman ini perlu JavaScript. Buka lewat Safari atau Chrome (bukan pratinjau file), atau lewat tautan hosting.</div></noscript>
+<h1>Sakai – Absensi Karyawan</h1>
+<div class="grid">
+  <section class="panel" aria-label="Absen sekarang">
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="date" id="date"></div>
+    <label for="emp">Nama karyawan</label>
+    <select id="emp"></select>
+    <label style="margin-top:16px">Absen masuk</label>
+    <div class="btns3">
+      <button class="sb" data-sh="1"></button><button class="sb" data-sh="2"></button><button class="sb" data-sh="3"></button>
+    </div>
+    <div class="btns" style="margin-top:10px">
+      <button id="bOut" class="sec">Absen pulang</button>
+      <button id="bOff" class="sec">Libur hari ini</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+    <button id="adm" class="sec" style="width:100%;margin-top:18px">Buka mode admin</button>
+    <div id="setBox" class="hide"></div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-t="today" aria-selected="true">Hari ini</button>
+      <button class="tab" role="tab" data-t="week" aria-selected="false">Jadwal minggu</button>
+      <button class="tab" role="tab" data-t="recap" aria-selected="false">Rekap bulanan</button>
+      <button class="tab" role="tab" data-t="staff" aria-selected="false">Karyawan</button>
+    </div>
+    <div id="v-today"></div>
+    <div id="v-week" class="hide"></div>
+    <div id="v-recap" class="hide"></div>
+    <div id="v-staff" class="hide"></div>
+  </section>
+</div>
+</div>
+<div class="modal hide" id="ed" role="dialog" aria-modal="true" aria-labelledby="edT">
+<div class="dlg">
+<h2 id="edT">Ubah absen</h2>
+<p class="sub" id="edS"></p>
+<div class="two"><div><label for="edIn">Jam masuk</label><input type="time" id="edIn"></div><div><label for="edOut">Jam pulang</label><input type="time" id="edOut"></div></div>
+<label for="edSh">Shift</label>
+<select id="edSh"><option value="1">FD</option><option value="2">E</option><option value="3">FD1</option></select>
+<label for="edBrk">Istirahat (jam)</label>
+<input type="number" id="edBrk" min="0" max="12" step="0.5" placeholder="Ikut istirahat shift" inputmode="decimal">
+<label for="edOt">Lembur (jam)</label>
+<input type="number" id="edOt" min="0" max="24" step="0.25" placeholder="Otomatis" inputmode="decimal">
+<div class="hint">Contoh: 1.5 berarti 1 jam 30 menit. Kosongkan agar lembur dihitung otomatis: jam kerja bersih (setelah istirahat) dikurangi jam kerja normal. Jam pulang dini hari (misalnya 05:00) dihitung sebagai hari berikutnya.</div>
+<label class="chk"><input type="checkbox" id="edLib"> Tandai libur</label>
+<div class="btns"><button id="edSave">Simpan</button><button class="sec" id="edCancel">Batal</button></div>
+<button class="link" id="edDel" style="margin-top:8px">Hapus data absen</button>
+</div>
+</div>
+<div class="modal hide" id="pn" role="dialog" aria-modal="true" aria-labelledby="pnT">
+<div class="dlg">
+<h2 id="pnT">PIN admin</h2>
+<p class="sub" id="pnS"></p>
+<input type="password" id="pnIn" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN" aria-label="PIN">
+<div class="msg err" id="pnE" role="alert"></div>
+<div class="btns"><button id="pnOk">Lanjut</button><button class="sec" id="pnNo">Batal</button></div>
+</div>
+</div>
+<script>
+(function(){
+var KEY="absensi-sakai-v1";
+var S={emps:[{id:"e3",name:"I Kadek Mertayasa",role:"Head Kitchen"},{id:"e4",name:"Gedhard Kaelves Handika Ndode",role:"Cook Helper, Bar, Service"},{id:"e5",name:"Yasriva Fitriyana",role:"Casier, GRO, Service"},{id:"e6",name:"Elisabeth Dashima Maing",role:"Bar, Service, & Casier"},{id:"e7",name:"Putra",role:"Cook Helper"}],rec:{},off:{},start:"11:00",end:"22:00"};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.emps)S=p}}catch(e){}
+if(!S.end)S.end="22:00";if(!S.start||S.start==="08:00")S.start="11:00";
+S.emps=S.emps.filter(function(e){return e.id!=="e1"&&e.id!=="e2"});
+if(!S.off)S.off={};
+Object.keys(S.off).forEach(function(k){Object.keys(S.off[k]).forEach(function(i){S.off[k][i]="libur"})});
+if(!S.shifts)S.shifts={1:{name:"FD",start:"11:00",brk:2,norm:9},2:{name:"E",start:"11:00",brk:1,norm:9},3:{name:"FD1",start:"11:00",brk:1,norm:9}};
+if(S.pinv!==1){S.pin="240998";S.pinv=1;save()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var $=function(i){return document.getElementById(i)};
+var pad=function(n){return String(n).padStart(2,"0")};
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function hm(d){return pad(d.getHours())+":"+pad(d.getMinutes())}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var tab="today",month=ymd(new Date()).slice(0,7);
+
+function tick(){
+  var d=new Date();
+  $("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+  $("date").textContent=d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+setInterval(tick,1000);tick();
+
+function msg(t,c){var m=$("msg");m.textContent=t;m.className="msg "+(c||"")}
+function empOpts(){
+  var cur=$("emp").value;
+  $("emp").innerHTML=S.emps.length?S.emps.map(function(e){return '<option value="'+e.id+'">'+esc(e.name)+'</option>'}).join(""):'<option value="">Belum ada karyawan</option>';
+  if(cur&&S.emps.some(function(e){return e.id===cur}))$("emp").value=cur;
+}
+function name(id){var e=S.emps.filter(function(x){return x.id===id})[0];return e?e.name:"(dihapus)"}
+function shiftOf(r,e){return (r&&r.sh)?r.sh:1}
+function shn(r,e){return S.shifts[shiftOf(r,e)].name}
+function empOf(id){return S.emps.filter(function(x){return x.id===id})[0]}
+function isLate(t,r,e){return t>S.shifts[shiftOf(r,e)].start}
+function tm(t){var x=t.split(":");return +x[0]*60+ +x[1]}
+function diffH(a,b){var m=tm(b)-tm(a);if(m<0)m+=1440;return m}
+function brkMin(r,e){var b=(r&&r.brk!=null&&r.brk!=="")?+r.brk:+S.shifts[shiftOf(r,e)].brk;return Math.round(b*60)}
+function worked(r,e){if(!r||!r.out)return 0;return Math.max(0,diffH(r.in,r.out)-brkMin(r,e))}
+function autoOT(r,e){if(!r||!r.out)return 0;return Math.max(0,worked(r,e)-Math.round(S.shifts[shiftOf(r,e)].norm*60))}
+function otMin(r,e){if(!r)return 0;return (r.ot!=null&&r.ot!=="")?+r.ot:autoOT(r,e)}
+function early(r){return !!(r&&r.out&&tm(r.out)>tm(r.in)&&tm(r.out)<tm(S.end))}
+function fmt(m){return Math.floor(m/60)+" j "+pad(m%60)+" m"}
+
+(function(){
+  var h="";
+  [1,2,3].forEach(function(n){var s=S.shifts[n];
+    h+='<div style="margin-top:16px;font-weight:700">'+esc(s.name)+' (Shift '+n+')</div>'+
+    '<label for="ss'+n+'">Jam masuk (batas terlambat)</label><input type="time" id="ss'+n+'" value="'+s.start+'">'+
+    '<label for="sb'+n+'">Istirahat (jam)</label><input type="number" id="sb'+n+'" min="0" step="0.5" inputmode="decimal" value="'+s.brk+'">'+
+    '<label for="sm'+n+'">Jam kerja normal (setelah istirahat)</label><input type="number" id="sm'+n+'" min="1" step="0.5" inputmode="decimal" value="'+s.norm+'">';
+  });
+  $("setBox").innerHTML=h;
+  [1,2,3].forEach(function(n){
+    $("ss"+n).addEventListener("change",function(){S.shifts[n].start=this.value||"11:00";save();render()});
+    $("sb"+n).addEventListener("change",function(){var v=parseFloat(this.value);S.shifts[n].brk=(isNaN(v)||v<0)?(n===1?2:1):v;this.value=S.shifts[n].brk;save();render()});
+    $("sm"+n).addEventListener("change",function(){var v=parseFloat(this.value);S.shifts[n].norm=(isNaN(v)||v<=0)?9:v;this.value=S.shifts[n].norm;save();render()});
+  });
+})();
+var admin=false,pnCb=null,pnMode="";
+function lockUi(){$("setBox").classList.toggle("hide",!admin);$("adm").textContent=admin?"Kunci mode admin":"Buka mode admin"}
+function openPin(mode,cb){pnMode=mode;pnCb=cb;$("pnT").textContent=mode==="verify"?"Masukkan PIN admin":(mode==="new"?"Buat PIN admin":"PIN admin baru");$("pnS").textContent=mode==="verify"?"PIN diperlukan untuk mengubah data.":"Gunakan 4–6 angka.";$("pnIn").value="";$("pnE").textContent="";$("pn").classList.remove("hide");$("pnIn").focus()}
+function closePin(){$("pn").classList.add("hide");pnCb=null}
+$("pnNo").onclick=closePin;
+$("pnOk").onclick=function(){
+  var v=$("pnIn").value;
+  if(pnMode==="verify"){if(v!==S.pin){$("pnE").textContent="PIN salah.";return}admin=true}
+  else{if(!/^\d{4,6}$/.test(v)){$("pnE").textContent="PIN harus 4–6 angka.";return}S.pin=v;save();admin=true}
+  var cb=pnCb;closePin();lockUi();if(cb)cb();
+};
+$("pnIn").addEventListener("keydown",function(e){if(e.key==="Enter")$("pnOk").click()});
+function needAdmin(cb){if(admin){if(cb)cb();return}openPin(S.pin?"verify":"new",cb)}
+$("adm").onclick=function(){if(admin){admin=false;lockUi();if(tab==="staff")selTab("today");else render()}else needAdmin(null)};
+
+document.querySelectorAll(".sb").forEach(function(b){b.onclick=function(){
+  var id=$("emp").value;if(!id){msg("Tambahkan karyawan dulu di tab Karyawan.","err");return}
+  var sh=+b.dataset.sh,d=new Date(),k=ymd(d);S.rec[k]=S.rec[k]||{};
+  var o=S.off[k]&&S.off[k][id];if(o){msg(name(id)+" hari ini libur.","err");return}
+  if(S.rec[k][id]){msg(name(id)+" sudah absen masuk pukul "+S.rec[k][id].in+".","err");return}
+  S.rec[k][id]={in:hm(d),out:"",sh:sh};save();
+  msg(name(id)+" masuk "+S.shifts[sh].name+" pukul "+hm(d)+(isLate(hm(d),{sh:sh},null)?" (terlambat).":"."),"ok");render();
+}});
+function sbLabels(){document.querySelectorAll(".sb").forEach(function(b){var s=S.shifts[+b.dataset.sh];b.innerHTML=esc(s.name)+"<small>Istirahat "+s.brk+" jam</small>"})}
+$("bOut").onclick=function(){
+  var id=$("emp").value;if(!id){msg("Tambahkan karyawan dulu di tab Karyawan.","err");return}
+  var d=new Date(),k=ymd(d),r=S.rec[k]&&S.rec[k][id];
+  if(!r){msg(name(id)+" belum absen masuk hari ini.","err");return}
+  if(r.out){msg(name(id)+" sudah absen pulang pukul "+r.out+".","err");return}
+  r.out=hm(d);save();msg(name(id)+" pulang pukul "+r.out+".","ok");render();
+};
+
+function offLabel(){var id=$("emp").value,k=ymd(new Date());$("bOff").textContent=(id&&S.off[k]&&S.off[k][id])?"Batalkan libur":"Libur hari ini"}
+$("bOff").onclick=function(){
+  var id=$("emp").value;if(!id){msg("Tambahkan karyawan dulu di tab Karyawan.","err");return}
+  var k=ymd(new Date());
+  if(S.off[k]&&S.off[k][id]){delete S.off[k][id];save();msg(name(id)+" batal libur.","ok");render();return}
+  if(S.rec[k]&&S.rec[k][id]){msg(name(id)+" sudah absen masuk hari ini, tidak bisa ditandai libur.","err");return}
+  S.off[k]=S.off[k]||{};S.off[k][id]="libur";save();msg(name(id)+" ditandai libur hari ini.","ok");render();
+};
+$("emp").addEventListener("change",offLabel);
+function viewToday(){
+  var k=ymd(new Date()),day=S.rec[k]||{};
+  var h=0,l=0,off=0,rows=S.emps.map(function(e){
+    var r=day[e.id],st,tg;
+    if(!r){var o=(S.off[k]||{})[e.id];if(o)off++;tg=o?'<span class="tag out">Libur</span>':'<span class="tag out">Belum hadir</span>'}
+    else{h++;if(isLate(r.in,r,e)){l++;tg='<span class="tag late">Terlambat</span>'}else tg='<span class="tag ok">Tepat waktu</span>'}
+    return "<tr><td>"+esc(e.name)+"</td><td>"+(r?shn(r,e):"–")+"</td><td>"+(r?r.in:"–")+"</td><td>"+(r&&r.out?r.out:"–")+"</td><td>"+(r&&otMin(r,e)?fmt(otMin(r,e)):"–")+"</td><td>"+tg+'</td><td><button class="link" style="color:var(--accent)" data-ed="'+e.id+'" data-k="'+k+'">Ubah</button></td></tr>';
+  }).join("");
+  if(!S.emps.length)return '<div class="empty">Belum ada karyawan. Tambahkan di tab Karyawan.</div>';
+  return '<div class="sum"><div><b>'+h+'</b><span>Hadir</span></div><div><b>'+l+'</b><span>Terlambat</span></div><div><b>'+(S.emps.length-h-off)+'</b><span>Belum hadir</span></div><div><b>'+off+'</b><span>Libur</span></div></div>'+
+  '<div class="scroll"><table><thead><tr><th>Nama</th><th>Shift</th><th>Masuk</th><th>Pulang</th><th>Lembur</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function viewRecap(){
+  var det=[];Object.keys(S.rec).forEach(function(k){if(k.slice(0,7)!==month)return;S.emps.forEach(function(e){var r=S.rec[k][e.id];if(r)det.push({k:k,e:e,r:r})})});
+  det.sort(function(a,b){return a.k<b.k?1:a.k>b.k?-1:0});
+  var drows=det.map(function(x){var d=new Date(x.k+"T00:00:00");return "<tr><td>"+HARI[(d.getDay()+6)%7]+" "+d.getDate()+"/"+(d.getMonth()+1)+"</td><td>"+esc(x.e.name)+"</td><td>"+shn(x.r,x.e)+"</td><td>"+x.r.in+"</td><td>"+(x.r.out||"–")+"</td><td>"+(x.r.out?fmt(worked(x.r,x.e)):"–")+"</td><td>"+(otMin(x.r,x.e)?fmt(otMin(x.r,x.e)):"–")+'</td><td><button class="link" style="color:var(--accent)" data-ed="'+x.e.id+'" data-k="'+x.k+'">Ubah</button></td></tr>'}).join("");
+  var rows=S.emps.map(function(e){
+    var hd=0,lt=0,mins=0,ot=0;
+    Object.keys(S.rec).forEach(function(k){
+      if(k.slice(0,7)!==month)return;var r=S.rec[k][e.id];if(!r)return;
+      hd++;if(isLate(r.in,r,e))lt++;mins+=worked(r,e);ot+=otMin(r,e);
+    });
+    var fl=0;Object.keys(S.off).forEach(function(k){if(k.slice(0,7)!==month)return;if((S.off[k]||{})[e.id])fl++});
+    return "<tr><td>"+esc(e.name)+"</td><td>"+hd+"</td><td>"+lt+"</td><td>"+fmt(mins)+"</td><td>"+(ot?fmt(ot):"–")+"</td><td>"+fl+"</td></tr>";
+  }).join("");
+  return '<label for="mo" style="margin-top:0">Bulan</label><input type="month" id="mo" value="'+month+'" style="max-width:200px;margin-bottom:14px">'+
+  (S.emps.length?'<div class="scroll"><table><thead><tr><th>Nama</th><th>Hari hadir</th><th>Terlambat</th><th>Total jam kerja</th><th>Total lembur</th><th>Libur</th></tr></thead><tbody>'+rows+'</tbody></table></div><h3 style="margin:22px 0 8px;font-size:1rem">Rincian harian</h3>'+(det.length?'<div class="scroll"><table><thead><tr><th>Hari</th><th>Nama</th><th>Shift</th><th>Masuk</th><th>Pulang</th><th>Jam kerja</th><th>Lembur</th><th></th></tr></thead><tbody>'+drows+'</tbody></table></div>':'<div class="empty">Belum ada absen di bulan ini.</div>'):'<div class="empty">Belum ada karyawan.</div>');
+}
+function viewStaff(){
+  var rows=S.emps.map(function(e){
+    return "<tr><td>"+esc(e.name)+"</td><td>"+esc(e.role||"–")+'</td><td><button class="link" data-del="'+e.id+'">Hapus</button></td></tr>';
+  }).join("");
+  return '<div class="row"><input id="nn" placeholder="Nama lengkap" aria-label="Nama lengkap"><input id="nr" placeholder="Jabatan" aria-label="Jabatan"><button id="add" style="padding:10px 16px">Tambah</button></div><div style="margin:12px 0"><button class="sec" id="pinBtn" style="padding:8px 14px">Ubah PIN admin</button></div>'+
+  (S.emps.length?'<div class="scroll"><table><thead><tr><th>Nama</th><th>Jabatan</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">Belum ada karyawan.</div>');
+}
+var weekStart=mondayOf(new Date());
+var HARI=["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
+function mondayOf(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+function viewWeek(){
+  var days=[],i,todayK=ymd(new Date());
+  for(i=0;i<7;i++){var d=new Date(weekStart);d.setDate(d.getDate()+i);days.push(d)}
+  var last=days[6];
+  var rng=days[0].getDate()+" "+days[0].toLocaleDateString("id-ID",{month:"short"})+" – "+last.getDate()+" "+last.toLocaleDateString("id-ID",{month:"short",year:"numeric"});
+  var head=days.map(function(d,i){return "<th"+(ymd(d)===todayK?' style="color:var(--accent)"':"")+">"+HARI[i]+"<br>"+d.getDate()+" "+d.toLocaleDateString("id-ID",{month:"short"})+"</th>"}).join("");
+  var rows=S.emps.map(function(e){
+    return "<tr><td>"+esc(e.name)+"</td>"+days.map(function(d){
+      var k=ymd(d),o=(S.off[k]||{})[e.id],r=(S.rec[k]||{})[e.id],t="–",c="";
+      if(o){t="Libur";c="libur"}
+      else if(r){t=r.in+(r.out?"–"+r.out:"");c=isLate(r.in,r,e)?"late":"ok"}
+      return '<td><button class="cell '+c+'" data-k="'+k+'" data-e="'+e.id+'">'+t+"</button></td>";
+    }).join("")+"</tr>";
+  }).join("");
+  return '<div class="row" style="margin-bottom:12px;align-items:center;flex-wrap:wrap"><button class="sec" id="wp" style="padding:8px 12px">‹ Sebelumnya</button><button class="sec" id="wt" style="padding:8px 12px">Minggu ini</button><button class="sec" id="wn" style="padding:8px 12px">Berikutnya ›</button><b style="margin-left:auto">'+rng+'</b></div>'+
+  (S.emps.length?'<div class="scroll"><table style="min-width:700px"><thead><tr><th>Nama</th>'+head+'</tr></thead><tbody>'+rows+'</tbody></table></div><p style="color:var(--muted);font-size:.85rem">Ketuk kotak untuk mengubah jam, mengisi lembur, atau menandai libur. Hijau = tepat waktu, oranye = terlambat.</p>':'<div class="empty">Belum ada karyawan.</div>');
+}
+var edId="",edK="";
+function openEd(id,k){
+  edId=id;edK=k;var r=(S.rec[k]||{})[id],lib=!!(S.off[k]||{})[id],d=new Date(k+"T00:00:00");
+  $("edT").textContent=name(id);
+  $("edS").textContent=HARI[(d.getDay()+6)%7]+", "+d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+  $("edIn").value=r?r.in:"";$("edOut").value=r&&r.out?r.out:"";$("edBrk").value=(r&&r.brk!=null&&r.brk!=="")?r.brk:"";
+  $("edOt").value=(r&&r.ot!==undefined&&r.ot!==null&&r.ot!=="")?Math.round(r.ot/60*100)/100:"";
+  $("edSh").value=(r&&r.sh)?r.sh:1;$("edLib").checked=lib;$("edDel").classList.toggle("hide",!r&&!lib);
+  $("ed").classList.remove("hide");$("edIn").focus();
+}
+function closeEd(){$("ed").classList.add("hide")}
+$("edCancel").onclick=closeEd;
+$("ed").addEventListener("click",function(e){if(e.target===this)closeEd()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeEd()});
+$("edDel").onclick=function(){
+  if(!confirm("Hapus data absen dan tanda libur pada tanggal ini?"))return;
+  if(S.rec[edK])delete S.rec[edK][edId];if(S.off[edK])delete S.off[edK][edId];
+  save();closeEd();render();
+};
+$("edSave").onclick=function(){
+  var tin=$("edIn").value,tout=$("edOut").value,om=parseFloat($("edOt").value),bk=parseFloat($("edBrk").value);
+  if($("edLib").checked){
+    if(S.rec[edK]&&S.rec[edK][edId]&&!confirm("Data absen pada tanggal ini akan dihapus karena ditandai libur. Lanjutkan?"))return;
+    S.off[edK]=S.off[edK]||{};S.off[edK][edId]="libur";if(S.rec[edK])delete S.rec[edK][edId];
+  }else{
+    if(S.off[edK])delete S.off[edK][edId];
+    if(tin){S.rec[edK]=S.rec[edK]||{};S.rec[edK][edId]={in:tin,out:tout,ot:isNaN(om)?null:Math.max(0,Math.round(om*60)),brk:isNaN(bk)?null:Math.max(0,bk),sh:+$("edSh").value||1}}
+    else if(S.rec[edK])delete S.rec[edK][edId];
+  }
+  save();closeEd();render();
+};
+function render(){
+  empOpts();offLabel();sbLabels();
+  ["today","week","recap","staff"].forEach(function(t){$("v-"+t).classList.toggle("hide",t!==tab)});
+  var v=$("v-"+tab);
+  v.innerHTML=tab==="today"?viewToday():tab==="week"?viewWeek():tab==="recap"?viewRecap():viewStaff();
+  if(tab==="recap")$("mo").onchange=function(){month=this.value||month;render()};
+  v.querySelectorAll("[data-ed]").forEach(function(b){b.onclick=function(){needAdmin(function(){openEd(b.dataset.ed,b.dataset.k)})}});
+  if(tab==="week"){
+    v.querySelectorAll(".cell").forEach(function(b){b.onclick=function(){needAdmin(function(){openEd(b.dataset.e,b.dataset.k)})}});
+    $("wp").onclick=function(){weekStart.setDate(weekStart.getDate()-7);render()};
+    $("wn").onclick=function(){weekStart.setDate(weekStart.getDate()+7);render()};
+    $("wt").onclick=function(){weekStart=mondayOf(new Date());render()};
+  }
+  if(tab==="staff"){
+    v.querySelectorAll("[data-brk]").forEach(function(i){i.onchange=function(){var em=S.emps.filter(function(x){return x.id===i.dataset.brk})[0];if(em){var b=parseFloat(this.value);em.brk=isNaN(b)?null:Math.max(0,b);save()}}});
+    v.querySelectorAll("[data-sh]").forEach(function(i){i.onchange=function(){var em=S.emps.filter(function(x){return x.id===i.dataset.sh})[0];if(em){em.shift=+i.value;save();render()}}});
+    $("pinBtn").onclick=function(){openPin("change",null)};
+    $("add").onclick=function(){
+      var n=$("nn").value.trim();if(!n){$("nn").focus();return}
+      S.emps.push({id:"e"+Date.now(),name:n,role:$("nr").value.trim(),shift:1});save();render();
+    };
+    v.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){
+      if(!confirm("Hapus karyawan ini? Riwayat absensinya tetap tersimpan."))return;
+      S.emps=S.emps.filter(function(e){return e.id!==b.dataset.del});save();render();
+    }});
+  }
+}
+function selTab(t){tab=t;document.querySelectorAll(".tab").forEach(function(x){x.setAttribute("aria-selected",x.dataset.t===t)});render()}
+document.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){var t=b.dataset.t;if(t==="staff")needAdmin(function(){selTab(t)});else selTab(t)}});
+render();
+})();
+</script>
+</body>
+</html>
